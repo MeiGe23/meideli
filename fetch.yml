@@ -1,146 +1,43 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>预测市场事件看板</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<style>
-  :root{--bg:#0d1117;--panel:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--pm:#00d4ff;--ks:#a78bfa;--up:#3fb950;--down:#f85149;--warn:#d29922}
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px}
-  header{padding:12px;border-bottom:1px solid var(--border);background:var(--panel);position:sticky;top:0;z-index:10}
-  header h1{font-size:16px;margin-bottom:8px}
-  .badges{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .badge{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
-  .badge.pm{background:rgba(0,212,255,.15);color:var(--pm);border:1px solid var(--pm)}
-  .badge.ks{background:rgba(167,139,250,.15);color:var(--ks);border:1px solid var(--ks)}
-  .stat{margin-left:auto;color:var(--muted);font-size:11px;display:flex;gap:10px}
-  .stat b{color:var(--text)}
-  .live-banner{background:var(--up);color:#000;padding:5px 12px;font-size:11px;font-weight:600;text-align:center}
-  .container{padding:10px;max-width:1400px;margin:0 auto}
-  .toolbar{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-  input[type=text]{background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px;flex:1;min-width:150px}
-  select{background:var(--panel);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:8px}
-  .pill{padding:5px 10px;border-radius:16px;cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:12px;white-space:nowrap}
-  .pill.active{background:var(--pm);color:#000;font-weight:600;border-color:var(--pm)}
-  .charts-row{display:grid;grid-template-columns:1fr;gap:10px;margin-bottom:12px}
-  .chart-box{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px;height:240px}
-  .grid{display:grid;grid-template-columns:1fr;gap:8px}
-  @media(min-width:700px){.grid{grid-template-columns:1fr 1fr}.charts-row{grid-template-columns:1fr 1fr}}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px}
-  .card .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
-  .card .title{font-weight:600;line-height:1.4;font-size:14px}
-  .card .title-en{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.3}
-  .src{font-size:10px;padding:2px 6px;border-radius:6px;white-space:nowrap;font-weight:600}
-  .src.pm{background:rgba(0,212,255,.12);color:var(--pm)}
-  .src.ks{background:rgba(167,139,250,.15);color:var(--ks)}
-  .prob-row{display:flex;align-items:center;gap:8px;margin:6px 0}
-  .prob{font-size:20px;font-weight:700;min-width:55px}
-  .bar{flex:1;height:8px;background:#21262d;border-radius:4px;overflow:hidden;display:flex}
-  .bar .yes{background:linear-gradient(90deg,#00d4ff,#3fb950);height:100%}
-  .bar .no{background:#f85149;height:100%;opacity:.6}
-  .meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;flex-wrap:wrap;gap:4px}
-  .meta b{color:var(--text)}
-  .empty{text-align:center;color:var(--muted);padding:40px 20px}
-  footer{text-align:center;color:var(--muted);font-size:10px;padding:16px}
-</style>
-</head>
-<body>
-<div class="live-banner">✅ 实时数据 · 每30分钟自动更新 · 全中文</div>
-<header>
-  <h1>📊 预测市场事件看板</h1>
-  <div class="badges">
-    <span class="badge pm">Polymarket</span>
-    <span class="badge ks">Kalshi</span>
-    <div class="stat"><span>多: <b id="sPm">-</b></span><span>Kal: <b id="sKs">-</b></span><span>更新: <b id="sTime">-</b></span></div>
-  </div>
-</header>
-<div class="container">
-  <div class="toolbar">
-    <input type="text" id="search" placeholder="🔍 搜索...">
-    <select id="catFilter"><option value="">全部分类</option></select>
-    <select id="srcFilter"><option value="">全部</option><option value="polymarket">Polymarket</option><option value="kalshi">Kalshi</option></select>
-    <span class="pill active" data-sort="volume">成交量</span>
-    <span class="pill" data-sort="prob">概率</span>
-    <span class="pill" data-sort="recent">24h</span>
-  </div>
-  <div class="charts-row">
-    <div class="chart-box"><canvas id="pieChart"></canvas></div>
-    <div class="chart-box"><canvas id="volChart"></canvas></div>
-  </div>
-  <div class="grid" id="grid"></div>
-  <div class="empty" id="empty">正在加载数据...</div>
-</div>
-<footer>固定地址 · 手机/电脑通用 · 仅供查看</footer>
+name: 拉取预测市场数据
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
 
-<script>
-const DATA_URL = 'https://cdn.jsdelivr.net/gh/MeiGe23/meideli@main/data/markets.json';
-let STATE = {polymarket:[], kalshi:[], sort:'volume'};
-let pieC, volC;
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
-async function load(){
-  try{
-    const r = await fetch(DATA_URL + '?t=' + Date.now());
-    const d = await r.json();
-    STATE.polymarket = d.polymarket.markets||[];
-    STATE.kalshi = d.kalshi.markets||[];
-    document.getElementById('sPm').textContent = STATE.polymarket.length;
-    document.getElementById('sKs').textContent = STATE.kalshi.length;
-    if(d.updated) document.getElementById('sTime').textContent = new Date(d.updated).toLocaleString('zh-CN');
-    buildCat(); render(); draw();
-  }catch(e){ document.getElementById('empty').textContent = '加载失败: '+e.message; }
-}
-function all(){
-  let l=[...STATE.polymarket.map(m=>({...m,src:'polymarket',srcName:'Poly',srcClass:'pm'})),
-         ...STATE.kalshi.map(m=>({...m,src:'kalshi',srcName:'Kalshi',srcClass:'ks'}))];
-  const q=document.getElementById('search').value.toLowerCase();
-  const cat=document.getElementById('catFilter').value, src=document.getElementById('srcFilter').value;
-  if(q) l=l.filter(m=>(m.question_zh||m.question||'').toLowerCase().includes(q));
-  if(cat) l=l.filter(m=>m.category===cat);
-  if(src) l=l.filter(m=>m.src===src);
-  const s=STATE.sort;
-  l.sort((a,b)=> s==='prob'?(b.probYes||0)-(a.probYes||0): s==='recent'?(b.volume24h||0)-(a.volume24h||0): (b.volume||0)-(a.volume||0));
-  return l;
-}
-function buildCat(){
-  const cats=new Set();
-  [...STATE.polymarket,...STATE.kalshi].forEach(m=>{if(m.category)cats.add(m.category)});
-  const cur=document.getElementById('catFilter').value;
-  document.getElementById('catFilter').innerHTML='<option value="">全部分类</option>'+[...cats].sort().map(c=>`<option>${c}</option>`).join('');
-  document.getElementById('catFilter').value=cur;
-}
-function fmt(v){if(!v)return'$0';if(v>=1e9)return'$'+(v/1e9).toFixed(2)+'B';if(v>=1e6)return'$'+(v/1e6).toFixed(1)+'M';if(v>=1e3)return'$'+(v/1e3).toFixed(0)+'K';return'$'+v.toFixed(0)}
-function render(){
-  const l=all(), grid=document.getElementById('grid'), empty=document.getElementById('empty');
-  if(!l.length){grid.innerHTML='';empty.style.display='block';empty.textContent='无结果';return}
-  empty.style.display='none';
-  grid.innerHTML=l.slice(0,150).map(m=>{
-    const p=Math.round((m.probYes||0)*100), zh=m.question_zh||m.question||'', en=m.question||'';
-    return `<div class="card">
-      <div class="top"><div><div class="title">${zh}</div>${en!==zh?`<div class="title-en">${en.length>70?en.slice(0,70)+'...':en}</div>`:''}</div><span class="src ${m.srcClass}">${m.srcName}</span></div>
-      <div class="prob-row"><span class="prob">${p}%</span><div class="bar"><div class="yes" style="width:${p}%"></div><div class="no" style="width:${100-p}%"></div></div></div>
-      <div class="meta"><span>分类: <b>${m.category||'-'}</b></span><span>总量: <b>${fmt(m.volume)}</b></span><span>24h: <b>${fmt(m.volume24h)}</b></span></div>
-    </div>`;
-  }).join('');
-}
-function draw(){
-  const l=all(), cm={};
-  l.forEach(m=>{const c=m.category||'其他';cm[c]=(cm[c]||0)+1});
-  const tc=Object.entries(cm).sort((a,b)=>b[1]-a[1]).slice(0,8);
-  if(pieC)pieC.destroy();
-  pieC=new Chart(document.getElementById('pieChart'),{type:'doughnut',data:{labels:tc.map(x=>x[0]),datasets:[{data:tc.map(x=>x[1]),backgroundColor:['#00d4ff','#a78bfa','#3fb950','#d29922','#f85149','#58a6ff','#e879f9','#8b949e']}]},options:{plugins:{title:{display:true,text:'分类占比',color:'#e6edf3'},legend:{position:'right',labels:{color:'#8b949e',font:{size:10}}}}}});
-  const top=[...l].sort((a,b)=>(b.volume||0)-(a.volume||0)).slice(0,10);
-  if(volC)volC.destroy();
-  volC=new Chart(document.getElementById('volChart'),{type:'bar',data:{labels:top.map(m=>(m.question_zh||m.question||'').slice(0,15)),datasets:[{data:top.map(m=>m.volume||0),backgroundColor:top.map(m=>m.src==='polymarket'?'#00d4ff':'#a78bfa')}]},options:{indexAxis:'y',plugins:{title:{display:true,text:'成交量 Top10',color:'#e6edf3'},legend:{display:false}},scales:{x:{ticks:{color:'#8b949e'},grid:{color:'#30363d'}},y:{ticks:{color:'#8b949e',font:{size:9}},grid:{color:'#30363d'}}}}});
-}
-document.getElementById('search').addEventListener('input',render);
-document.getElementById('catFilter').addEventListener('change',render);
-document.getElementById('srcFilter').addEventListener('change',render);
-document.querySelectorAll('.pill').forEach(p=>p.addEventListener('click',()=>{
-  document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');STATE.sort=p.dataset.sort;render();
-}));
-load(); setInterval(load, 60000);
-</script>
-</body>
-</html>
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 拉取数据 + 翻译 + 生成静态文件
+        run: |
+          mkdir -p _site/data
+          python fetch.py
+          cp data/markets.json _site/data/markets.json
+          cp index.html _site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
