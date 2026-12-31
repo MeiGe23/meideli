@@ -1,0 +1,26 @@
+name: 拉取预测市场数据
+# 每 30 分钟自动运行一次 (境外 GitHub 服务器直连 API, 无墙)
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:   # 支持手动触发
+
+permissions:
+  contents: write     # 允许提交数据文件到仓库
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 拉取 Polymarket / Kalshi 数据
+        run: python fetch.py
+      - name: 提交数据
+        run: |
+          git config user.name "data-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/markets.json
+          git diff --staged --quiet || git commit -m "自动更新市场数据 $(date -u +%FT%TZ)"
+          git push
